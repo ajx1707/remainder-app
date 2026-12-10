@@ -53,29 +53,34 @@ fun DashboardScreen(
     onToggleReminder: (String) -> Unit,
     onEditReminder: (ReminderItem) -> Unit
 ) {
-    val today = DateUtils.todayStr()
+    val today = remember { DateUtils.todayStr() }
     val selDate = state.selectedDate.ifBlank { today }
     val query = state.searchQuery.trim().lowercase()
 
-    val dayTodos = state.todos.filter { it.date == selDate }
-    val doneTodos = dayTodos.count { it.completed }
-    val dueRems = state.reminders.filter { DateUtils.isReminderDueOnDate(it, selDate) }
+    val dayTodos = remember(state.todos, selDate) { state.todos.filter { it.date == selDate } }
+    val doneTodos = remember(dayTodos) { dayTodos.count { it.completed } }
+    val dueRems = remember(state.reminders, selDate) { state.reminders.filter { DateUtils.isReminderDueOnDate(it, selDate) } }
     val dayLogs = state.reminderLogs[selDate].orEmpty()
-    val doneRems = dueRems.count { dayLogs[it.id] == true }
+    val doneRems = remember(dueRems, dayLogs) { dueRems.count { dayLogs[it.id] == true } }
 
-    var topStreak = 0
-    var topHabit = "Start a habit"
-    state.reminders.forEach { r ->
-        val (cur, _) = DateUtils.computeStreak(r, state.reminderLogs)
-        if (cur >= topStreak) {
-            topStreak = cur
-            topHabit = r.title
+    val streakSummary = remember(state.reminders, state.reminderLogs) {
+        var best = 0
+        var habit = "Start a habit"
+        state.reminders.forEach { r ->
+            val (cur, _) = DateUtils.computeStreak(r, state.reminderLogs)
+            if (cur >= best) {
+                best = cur
+                habit = r.title
+            }
         }
+        best to habit
     }
+    val topStreak = streakSummary.first
+    val topHabit = streakSummary.second
 
-    val focusMins = state.focusSessions.filter { it.date == selDate }.sumOf { it.minutes }
-    val focusCount = state.focusSessions.count { it.date == selDate }
-    val overdueCount = state.todos.count { !it.completed && it.date < today }
+    val focusMins = remember(state.focusSessions, selDate) { state.focusSessions.filter { it.date == selDate }.sumOf { it.minutes } }
+    val focusCount = remember(state.focusSessions, selDate) { state.focusSessions.count { it.date == selDate } }
+    val overdueCount = remember(state.todos, today) { state.todos.count { !it.completed && it.date < today } }
 
     val pulsePoints = remember(state.todos, state.reminders, state.reminderLogs, today) {
         (6 downTo 0).map { offset ->

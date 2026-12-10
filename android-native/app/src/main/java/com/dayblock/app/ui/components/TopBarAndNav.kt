@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,17 +41,24 @@ fun DayblockTopBar(
     onOpenSettingsModal: () -> Unit,
     onOpenAgendaDrawer: () -> Unit
 ) {
-    val today = DateUtils.todayStr()
-    val todayTodos = state.todos.filter { it.date == today }
-    val doneTodos = todayTodos.count { it.completed }
-    val dueRems = state.reminders.filter { DateUtils.isReminderDueOnDate(it, today) }
-    val todayLogs = state.reminderLogs[today].orEmpty()
-    val doneRems = dueRems.count { todayLogs[it.id] == true }
+    val today = remember { DateUtils.todayStr() }
+    val heroMetrics = remember(state.todos, state.reminders, state.reminderLogs, today) {
+        val todayTodos = state.todos.filter { it.date == today }
+        val doneTodos = todayTodos.count { it.completed }
+        val dueRems = state.reminders.filter { DateUtils.isReminderDueOnDate(it, today) }
+        val todayLogs = state.reminderLogs[today].orEmpty()
+        val doneRems = dueRems.count { todayLogs[it.id] == true }
 
-    val totalToday = todayTodos.size + dueRems.size
-    val doneToday = doneTodos + doneRems
-    val momentumPct = if (totalToday > 0) (doneToday.toFloat() / totalToday) else 0f
-    val topStreak = state.reminders.maxOfOrNull { DateUtils.computeStreak(it, state.reminderLogs).first } ?: 0
+        val totalToday = todayTodos.size + dueRems.size
+        val doneToday = doneTodos + doneRems
+        val momentumPct = if (totalToday > 0) (doneToday.toFloat() / totalToday) else 0f
+        val topStreak = state.reminders.maxOfOrNull { DateUtils.computeStreak(it, state.reminderLogs).first } ?: 0
+        listOf(totalToday, doneToday, momentumPct, topStreak)
+    }
+    val totalToday = heroMetrics[0] as Int
+    val doneToday = heroMetrics[1] as Int
+    val momentumPct = heroMetrics[2] as Float
+    val topStreak = heroMetrics[3] as Int
 
     val vibeTag = when {
         totalToday == 0 -> Triple("READY TO PLAN", NbColors.Yellow, NbIconType.BOLT)

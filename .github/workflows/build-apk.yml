@@ -32,11 +32,11 @@ jobs:
       - name: Accept Android SDK Licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build Optimized Release APK
+        run: gradle assembleRelease --no-daemon
 
       - name: Upload DAYBLOCK APK
         uses: actions/upload-artifact@v4
         with:
-          name: DAYBLOCK-debug-apk
-          path: android-native/app/build/outputs/apk/debug/app-debug.apk
+          name: DAYBLOCK-release-apk
+          path: android-native/app/build/outputs/apk/release/app-release.apk

@@ -21,9 +21,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -78,7 +83,7 @@ fun DayblockTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Hard, zero-blur offset shadow Neo-Brutalist card matching CSS `box-shadow: 5px 5px 0 #171717`.
+ * Fast, zero-blur offset shadow Neo-Brutalist card rendered via drawBehind + drawWithCache.
  */
 @Composable
 fun NbCard(
@@ -91,69 +96,74 @@ fun NbCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val shift by animateDpAsState(
-        targetValue = if (onClick != null && pressed) 2.dp else 0.dp,
-        animationSpec = tween(70),
-        label = "nbCardPress"
-    )
     val shape = RoundedCornerShape(cornerRadius)
-
-    Box(modifier = modifier) {
-        // Hard Black Offset Shadow
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = shadowOffset, y = shadowOffset)
-                .clip(shape)
-                .background(NbColors.Ink)
+    val shiftDp = if (onClick != null) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val pressed by interactionSource.collectIsPressedAsState()
+        val animated by animateDpAsState(
+            targetValue = if (pressed) 2.dp else 0.dp,
+            animationSpec = tween(65),
+            label = "nbCardPress"
         )
-        // Main Card Surface
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset(x = shift, y = shift)
-                .clip(shape)
-                .background(containerColor)
-                .border(2.dp, NbColors.Ink, shape)
-                .then(
-                    if (onClick != null) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = onClick
-                        )
-                    } else Modifier
-                )
-        ) {
-            if (stripes) {
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    val step = 14.dp.toPx()
-                    var x = -size.height
-                    while (x < size.width + size.height) {
-                        drawLine(
-                            color = Color(0x0C171717),
-                            start = Offset(x, size.height),
-                            end = Offset(x + size.height, 0f),
-                            strokeWidth = 5.dp.toPx()
-                        )
-                        x += step
-                    }
+        animated to interactionSource
+    } else {
+        0.dp to null
+    }
+    val shift = shiftDp.first
+    val interactionSource = shiftDp.second
+
+    val stripeModifier = if (stripes) {
+        Modifier.drawWithCache {
+            val step = 14.dp.toPx()
+            val strokePx = 5.dp.toPx()
+            val path = Path().apply {
+                var x = -size.height
+                while (x < size.width + size.height) {
+                    moveTo(x, size.height)
+                    lineTo(x + size.height, 0f)
+                    x += step
                 }
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(contentPadding),
-                content = content
-            )
+            onDrawBehind {
+                drawPath(path, color = Color(0x0C171717), style = Stroke(width = strokePx))
+            }
         }
-    }
+    } else Modifier
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val off = shadowOffset.toPx()
+                val rad = cornerRadius.toPx()
+                drawRoundRect(
+                    color = NbColors.Ink,
+                    topLeft = Offset(off, off),
+                    size = size,
+                    cornerRadius = CornerRadius(rad, rad)
+                )
+            }
+            .offset(x = shift, y = shift)
+            .clip(shape)
+            .background(containerColor)
+            .then(stripeModifier)
+            .border(2.dp, NbColors.Ink, shape)
+            .then(
+                if (onClick != null && interactionSource != null) {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick
+                    )
+                } else Modifier
+            )
+            .padding(contentPadding),
+        content = content
+    )
 }
 
 /**
- * Tactile Neo-Brutalist physical button with press-down translation at 120/144Hz.
+ * Tactile Neo-Brutalist physical button rendered via drawBehind (zero extra layout passes).
  */
 @Composable
 fun NbButton(
@@ -170,58 +180,58 @@ fun NbButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val shift by animateDpAsState(
         targetValue = if (pressed && enabled) 2.dp else 0.dp,
-        animationSpec = tween(65),
+        animationSpec = tween(60),
         label = "nbBtnPress"
     )
     val shadowOffset = if (compact) 2.dp else 3.dp
     val shape = RoundedCornerShape(8.dp)
     val widthMod = if (fillWidth) Modifier.fillMaxWidth() else Modifier
 
-    Box(modifier = modifier) {
-        Box(modifier = widthMod) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = shadowOffset, y = shadowOffset)
-                    .clip(shape)
-                    .background(NbColors.Ink)
-            )
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = widthMod
-                    .offset(x = shift, y = shift)
-                    .clip(shape)
-                    .background(if (enabled) containerColor else NbColors.SurfaceAlt)
-                    .border(2.dp, NbColors.Ink, shape)
-                    .clickable(
-                        enabled = enabled,
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = onClick
-                    )
-                    .padding(
-                        horizontal = if (compact) 10.dp else 14.dp,
-                        vertical = if (compact) 7.dp else 9.dp
-                    )
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    if (icon != null) {
-                        NbVectorIcon(type = icon, size = if (compact) 13.dp else 14.dp)
-                    }
-                    Text(
-                        text = text.uppercase(),
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (compact) 11.sp else 12.5.sp,
-                        letterSpacing = 0.5.sp,
-                        color = NbColors.Ink,
-                        maxLines = 1
-                    )
-                }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .then(widthMod)
+            .drawBehind {
+                val off = shadowOffset.toPx()
+                val rad = 8.dp.toPx()
+                drawRoundRect(
+                    color = NbColors.Ink,
+                    topLeft = Offset(off, off),
+                    size = size,
+                    cornerRadius = CornerRadius(rad, rad)
+                )
             }
+            .offset(x = shift, y = shift)
+            .clip(shape)
+            .background(if (enabled) containerColor else NbColors.SurfaceAlt)
+            .border(2.dp, NbColors.Ink, shape)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(
+                horizontal = if (compact) 10.dp else 14.dp,
+                vertical = if (compact) 7.dp else 9.dp
+            )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (icon != null) {
+                NbVectorIcon(type = icon, size = if (compact) 13.dp else 14.dp)
+            }
+            Text(
+                text = text.uppercase(),
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = if (compact) 11.sp else 12.5.sp,
+                letterSpacing = 0.5.sp,
+                color = NbColors.Ink,
+                maxLines = 1
+            )
         }
     }
 }
@@ -233,24 +243,25 @@ fun NbIconBadge(
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(8.dp)
-    Box(modifier = Modifier.size(size)) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 2.dp, y = 2.dp)
-                .clip(shape)
-                .background(NbColors.Ink)
-        )
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .matchParentSize()
-                .clip(shape)
-                .background(containerColor)
-                .border(2.dp, NbColors.Ink, shape),
-            content = content
-        )
-    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size)
+            .drawBehind {
+                val off = 2.dp.toPx()
+                val rad = 8.dp.toPx()
+                drawRoundRect(
+                    color = NbColors.Ink,
+                    topLeft = Offset(off, off),
+                    size = this.size,
+                    cornerRadius = CornerRadius(rad, rad)
+                )
+            }
+            .clip(shape)
+            .background(containerColor)
+            .border(2.dp, NbColors.Ink, shape),
+        content = content
+    )
 }
 
 @Composable
@@ -322,31 +333,32 @@ fun NbCheckbox(
     size: Dp = 22.dp
 ) {
     val shape = RoundedCornerShape(6.dp)
-    Box(modifier = Modifier.size(size)) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 2.dp, y = 2.dp)
-                .clip(shape)
-                .background(NbColors.Ink)
-        )
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .matchParentSize()
-                .clip(shape)
-                .background(if (checked) NbColors.Green else NbColors.Surface)
-                .border(2.dp, NbColors.Ink, shape)
-                .clickable { onCheckedChange(!checked) }
-        ) {
-            if (checked) {
-                Text(
-                    text = "✓",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
-                    color = NbColors.Ink
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size)
+            .drawBehind {
+                val off = 2.dp.toPx()
+                val rad = 6.dp.toPx()
+                drawRoundRect(
+                    color = NbColors.Ink,
+                    topLeft = Offset(off, off),
+                    size = this.size,
+                    cornerRadius = CornerRadius(rad, rad)
                 )
             }
+            .clip(shape)
+            .background(if (checked) NbColors.Green else NbColors.Surface)
+            .border(2.dp, NbColors.Ink, shape)
+            .clickable { onCheckedChange(!checked) }
+    ) {
+        if (checked) {
+            Text(
+                text = "✓",
+                fontWeight = FontWeight.Black,
+                fontSize = 14.sp,
+                color = NbColors.Ink
+            )
         }
     }
 }

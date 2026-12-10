@@ -107,10 +107,21 @@ class MainActivity : ComponentActivity() {
             } else {
                 windowManager.defaultDisplay
             }
-            val bestMode = currentDisplay?.supportedModes?.maxByOrNull { it.refreshRate }
+            val currentMode = currentDisplay?.mode
+            val candidates = currentDisplay?.supportedModes
+                ?.filter {
+                    currentMode == null ||
+                        (it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight)
+                }
+                .orEmpty()
+                .ifEmpty { currentDisplay?.supportedModes?.toList().orEmpty() }
+            val bestMode = candidates.maxByOrNull { it.refreshRate }
             if (bestMode != null) {
                 val attrs = window.attributes
                 attrs.preferredDisplayModeId = bestMode.modeId
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    attrs.preferredRefreshRate = bestMode.refreshRate
+                }
                 window.attributes = attrs
             }
         }
