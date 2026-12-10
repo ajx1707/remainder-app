@@ -28,12 +28,16 @@ import kotlin.math.roundToInt
 @Composable
 fun RemindersScreen(
     state: AppState,
+    exactAlarmAllowed: Boolean,
+    notificationsAllowed: Boolean,
+    onRequestExactAlarm: () -> Unit,
     onOpenNewReminder: () -> Unit,
     onEditReminder: (ReminderItem) -> Unit,
     onDeleteReminder: (String) -> Unit,
     onToggleActive: (ReminderItem) -> Unit,
     onToggleLog: (String, String) -> Unit,
-    onTestNotification: () -> Unit
+    onTestNotification: () -> Unit,
+    onTest10sAlarm: () -> Unit
 ) {
     val today = DateUtils.todayStr()
     val selDate = state.selectedDate.ifBlank { today }
@@ -68,7 +72,30 @@ fun RemindersScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NbButton("Test Alert", onClick = onTestNotification, icon = NbIconType.BELL, compact = true)
-                    NbButton("+ New Daily Reminder", onClick = onOpenNewReminder, containerColor = NbColors.Mint, compact = true)
+                    NbButton("10s Alarm", onClick = onTest10sAlarm, icon = NbIconType.CLOCK, compact = true)
+                    NbButton("+ New", onClick = onOpenNewReminder, containerColor = NbColors.Mint, compact = true)
+                }
+            }
+        }
+
+        if (!exactAlarmAllowed || !notificationsAllowed) {
+            item {
+                NbCard(containerColor = NbColors.Yellow, contentPadding = PaddingValues(12.dp)) {
+                    Text(
+                        text = if (!notificationsAllowed) "NOTIFICATIONS BLOCKED IN SYSTEM SETTINGS"
+                        else "ALLOW EXACT ALARMS FOR ON-TIME REMINDERS",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 13.sp,
+                        color = NbColors.Ink
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Android requires Alarms & Reminders permission (and Unrestricted battery) so reminders ring on time when the app is closed.",
+                        fontSize = 12.sp,
+                        color = NbColors.InkMuted
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    NbButton("Enable Permission", onClick = onRequestExactAlarm, containerColor = NbColors.Surface, compact = true)
                 }
             }
         }

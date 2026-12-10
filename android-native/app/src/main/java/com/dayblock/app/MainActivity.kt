@@ -3,8 +3,10 @@ package com.dayblock.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -42,10 +44,20 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var store: DayblockStore
     private lateinit var syncEngine: SupabaseSyncEngine
+    private var exactAlarmState by mutableStateOf(true)
+    private var notifAllowedState by mutableStateOf(true)
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* Permission handled gracefully */ }
+    ) {
+        notifAllowedState = ReminderScheduler.areNotificationsAllowed(applicationContext)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        exactAlarmState = ReminderScheduler.canScheduleExact(applicationContext)
+        notifAllowedState = ReminderScheduler.areNotificationsAllowed(applicationContext)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +81,24 @@ class MainActivity : ComponentActivity() {
                 DayblockAppRoot(
                     store = store,
                     syncEngine = syncEngine,
+                    exactAlarmAllowed = exactAlarmState,
+                    notificationsAllowed = notifAllowedState,
+                    onRequestExactAlarm = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !ReminderScheduler.canScheduleExact(applicationContext)) {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:$packageName")
+                                )
+                            )
+                        } else {
+                            startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                                }
+                            )
+                        }
+                    },
                     onShareJson = { json ->
                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "application/json"
@@ -82,8 +112,20 @@ class MainActivity : ComponentActivity() {
                             context = applicationContext,
                             remId = "test_rem",
                             title = "Test Daily Reminder — Stay Consistent!",
-                            notes = "Native Android background alarms are working at full speed!",
+                            notes = "Notifications are active!",
                             timeLabel = DateUtils.nowHHMM()
+                        )
+                    },
+                    onTest10sAlarm = {
+                        ReminderScheduler.scheduleDelayedTestAlarm(applicationContext, 10)
+                    },
+                    onFireForegroundReminder = { rem, hhmm ->
+                        ReminderAlarmReceiver.showNotification(
+                            context = applicationContext,
+                            remId = rem.id,
+                            title = rem.title,
+                            notes = rem.notes,
+                            timeLabel = hhmm
                         )
                     }
                 )
@@ -132,8 +174,13 @@ class MainActivity : ComponentActivity() {
 fun DayblockAppRoot(
     store: DayblockStore,
     syncEngine: SupabaseSyncEngine,
+    exactAlarmAllowed: Boolean,
+    notificationsAllowed: Boolean,
+    onRequestExactAlarm: () -> Unit,
     onShareJson: (String) -> Unit,
-    onTestAlarm: () -> Unit
+    onTestAlarm: () -> Unit,
+    onTest10sAlarm: () -> Unit,
+    onFireForegroundReminder: (ReminderItem, String) -> Unit
 ) {
     val state by store.state.collectAsState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -149,6 +196,31 @@ fun DayblockAppRoot(
     var showSyncModal by remember { mutableStateOf(false) }
     var showSettingsModal by remember { mutableStateOf(false) }
     var toastMsg by remember { mutableStateOf<String?>(null) }
+
+    // Foreground 10s reminder check while app is open
+    val firedForegroundKeys = remember { mutableSetOf<String>() }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val s = store.state.value
+            val today = DateUtils.todayStr()
+            val hhmm = DateUtils.nowHHMM()
+            val todayLogs = s.reminderLogs[today].orEmpty()
+            s.reminders.forEach { rem ->
+                if (DateUtils.isReminderDueOnDate(rem, today) && todayLogs[rem.id] != true) {
+                    rem.times.forEach { t ->
+                        if (t == hhmm) {
+                            val key = "${today}_${rem.id}_$t"
+                            if (firedForegroundKeys.add(key)) {
+                                onFireForegroundReminder(rem, t)
+                                toastMsg = "Reminder: ${rem.title}"
+                            }
+                        }
+                    }
+                }
+            }
+            delay(10_000L)
+        }
+    }
 
     LaunchedEffect(toastMsg) {
         if (toastMsg != null) {
@@ -273,6 +345,9 @@ fun DayblockAppRoot(
 
                     NavTab.REMINDERS -> RemindersScreen(
                         state = state,
+                        exactAlarmAllowed = exactAlarmAllowed,
+                        notificationsAllowed = notificationsAllowed,
+                        onRequestExactAlarm = onRequestExactAlarm,
                         onOpenNewReminder = { editingReminder = null; showRemModal = true },
                         onEditReminder = { editingReminder = it; showRemModal = true },
                         onDeleteReminder = { store.deleteReminder(it) },
@@ -281,6 +356,10 @@ fun DayblockAppRoot(
                         onTestNotification = {
                             onTestAlarm()
                             toastMsg = "Test alarm notification sent!"
+                        },
+                        onTest10sAlarm = {
+                            onTest10sAlarm()
+                            toastMsg = "10s background alarm scheduled! Minimize app to test."
                         }
                     )
 

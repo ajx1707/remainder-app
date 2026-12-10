@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.dayblock.app.MainActivity
+import com.dayblock.app.R
 import com.dayblock.app.data.DateUtils
 import com.dayblock.app.data.DayblockStore
 
@@ -101,10 +102,13 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             )
 
             val builder = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setSmallIcon(R.drawable.ic_stat_dayblock)
                 .setContentTitle("DAYBLOCK ($timeLabel) · $title")
                 .setContentText(notes.ifBlank { "Tap Done Today to keep your streak alive!" })
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setAutoCancel(true)
                 .setContentIntent(openPi)
                 .addAction(0, "Done Today", donePi)
