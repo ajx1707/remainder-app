@@ -26,9 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.dayblock.app.data.DateUtils
 import com.dayblock.app.model.AppState
 import com.dayblock.app.model.NavTab
-import com.dayblock.app.model.SyncStatus
 import com.dayblock.app.ui.theme.*
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
@@ -39,87 +37,97 @@ fun DayblockTopBar(
     onSearchChange: (String) -> Unit,
     onOpenTodoModal: () -> Unit,
     onOpenReminderModal: () -> Unit,
-    onOpenSyncModal: () -> Unit,
     onOpenSettingsModal: () -> Unit,
     onOpenAgendaDrawer: () -> Unit
 ) {
-    val dotColor = when (state.sync.status) {
-        SyncStatus.LIVE -> NbColors.Green
-        SyncStatus.SYNCING -> NbColors.Yellow
-        SyncStatus.ERROR -> NbColors.Pink
-        SyncStatus.LOCAL -> NbColors.Green
+    val today = DateUtils.todayStr()
+    val todayTodos = state.todos.filter { it.date == today }
+    val doneTodos = todayTodos.count { it.completed }
+    val dueRems = state.reminders.filter { DateUtils.isReminderDueOnDate(it, today) }
+    val todayLogs = state.reminderLogs[today].orEmpty()
+    val doneRems = dueRems.count { todayLogs[it.id] == true }
+
+    val totalToday = todayTodos.size + dueRems.size
+    val doneToday = doneTodos + doneRems
+    val momentumPct = if (totalToday > 0) (doneToday.toFloat() / totalToday) else 0f
+    val topStreak = state.reminders.maxOfOrNull { DateUtils.computeStreak(it, state.reminderLogs).first } ?: 0
+
+    val vibeTag = when {
+        totalToday == 0 -> Triple("READY TO PLAN", NbColors.Yellow, NbIconType.BOLT)
+        doneToday == totalToday -> Triple("100% CONQUERED", NbColors.Green, NbIconType.SPARK)
+        momentumPct >= 0.5f -> Triple("ON A ROLL", NbColors.Peach, NbIconType.FLAME)
+        else -> Triple("LOCK IN TODAY", NbColors.Lavender, NbIconType.TARGET)
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        // Neo-Brutalist Hero Banner (No date/time clutter, no exposed sync badge)
+        NbCard(
+            containerColor = NbColors.Surface,
+            shadowOffset = 4.dp,
+            stripes = true,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${DateUtils.getGreeting()}, ${state.profile.name}!",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 23.sp,
-                    color = NbColors.Ink
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "${DateUtils.formatHuman(state.selectedDate)} · ${DateUtils.nowHHMM()}",
-                        fontSize = 12.5.sp,
-                        color = NbColors.InkMuted
-                    )
-                    // Status Pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(NbColors.Surface)
-                            .border(2.dp, NbColors.Ink, RoundedCornerShape(8.dp))
-                            .clickable(onClick = onOpenSyncModal)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(dotColor)
-                                .border(1.5.dp, NbColors.Ink, CircleShape)
-                        )
-                        Text(
-                            text = state.sync.status.label,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.5.sp,
-                            color = NbColors.Ink
-                        )
+                        NbTag(vibeTag.first, containerColor = vibeTag.second, icon = vibeTag.third)
+                        if (topStreak > 0) {
+                            NbTag("${topStreak}D STREAK", containerColor = NbColors.Green, icon = NbIconType.FLAME)
+                        }
                     }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "${DateUtils.getGreeting()}, ${state.profile.name}!",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 22.sp,
+                        color = NbColors.Ink
+                    )
+                }
+
+                // Profile Initials Avatar
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(NbColors.Yellow)
+                        .border(2.dp, NbColors.Ink, RoundedCornerShape(10.dp))
+                        .clickable(onClick = onOpenSettingsModal)
+                ) {
+                    Text(
+                        text = state.profile.initials,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp,
+                        color = NbColors.Ink
+                    )
                 }
             }
 
-            // Profile Initials Avatar
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(NbColors.Yellow)
-                    .border(2.dp, NbColors.Ink, RoundedCornerShape(10.dp))
-                    .clickable(onClick = onOpenSettingsModal)
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    NbProgressBar(progress = momentumPct)
+                }
                 Text(
-                    text = state.profile.initials,
+                    text = if (totalToday > 0) "$doneToday/$totalToday DONE" else "FRESH SLATE",
                     fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
+                    fontSize = 11.sp,
                     color = NbColors.Ink
                 )
             }
@@ -132,7 +140,7 @@ fun DayblockTopBar(
             placeholder = "Search tasks, reminders..."
         )
 
-        // Action Row: + To-Do | + Reminder | Agenda Drawer
+        // Action Row: + To-Do | + Reminder | Agenda Drawer (Fixed shadow fillWidth!)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -143,6 +151,7 @@ fun DayblockTopBar(
                 onClick = onOpenTodoModal,
                 containerColor = NbColors.Yellow,
                 compact = true,
+                fillWidth = true,
                 modifier = Modifier.weight(1f)
             )
             NbButton(
@@ -150,6 +159,7 @@ fun DayblockTopBar(
                 onClick = onOpenReminderModal,
                 containerColor = NbColors.Mint,
                 compact = true,
+                fillWidth = true,
                 modifier = Modifier.weight(1f)
             )
             NbIconBadge(containerColor = NbColors.Surface, size = 36.dp) {
@@ -479,15 +489,21 @@ fun AgendaDrawerContent(
                                         .clickable { onToggleReminder(r.id) }
                                         .padding(horizontal = 8.dp, vertical = 5.dp)
                                 ) {
-                                    Text(
-                                        text = "🔔 ${r.title}",
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 12.sp,
-                                        textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        color = NbColors.Ink
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        NbVectorIcon(type = NbIconType.BELL, size = 12.dp)
+                                        Text(
+                                            text = r.title,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 12.sp,
+                                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            color = NbColors.Ink
+                                        )
+                                    }
                                 }
                             }
                         }

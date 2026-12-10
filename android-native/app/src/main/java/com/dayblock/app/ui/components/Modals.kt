@@ -85,6 +85,7 @@ fun TodoEditorDialog(
                                 onClick = { pickStartClock = true },
                                 containerColor = NbColors.SurfaceAlt,
                                 compact = true,
+                                fillWidth = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -95,6 +96,7 @@ fun TodoEditorDialog(
                                 onClick = { pickEndClock = true },
                                 containerColor = NbColors.SurfaceAlt,
                                 compact = true,
+                                fillWidth = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -234,9 +236,11 @@ fun ReminderEditorDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 NbButton(
-                                    text = "🕒 $hhmm",
+                                    text = hhmm,
                                     onClick = { editingTimeIndex = idx },
                                     containerColor = NbColors.SurfaceAlt,
+                                    fillWidth = true,
+                                    icon = NbIconType.CLOCK,
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (timesState.size > 1) {
@@ -416,7 +420,7 @@ fun SupabaseSyncDialog(
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        NbButton("⬆ Push Local", onClick = { onPushAll(url, anonKey, workspace) }, containerColor = NbColors.Yellow, compact = true)
+                        NbButton("Push Local", onClick = { onPushAll(url, anonKey, workspace) }, containerColor = NbColors.Yellow, icon = NbIconType.UPLOAD, compact = true)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             NbButton("Close", onClick = onDismiss, compact = true)
                             NbButton("Save & Sync", onClick = { onSaveAndConnect(url, anonKey, workspace, enabled) }, containerColor = NbColors.Green, compact = true)

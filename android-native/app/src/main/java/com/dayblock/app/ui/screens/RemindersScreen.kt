@@ -67,7 +67,7 @@ fun RemindersScreen(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NbButton("🔔 Test Alert", onClick = onTestNotification, compact = true)
+                    NbButton("Test Alert", onClick = onTestNotification, icon = NbIconType.BELL, compact = true)
                     NbButton("+ New Daily Reminder", onClick = onOpenNewReminder, containerColor = NbColors.Mint, compact = true)
                 }
             }
@@ -153,9 +153,12 @@ fun RemindersScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             NbTag(r.category, containerColor = NbColors.pastel(r.color))
-                                            NbTag("⏰ ${r.times.joinToString(", ")}", containerColor = NbColors.Surface)
-                                            Text("↻ $freqText", fontSize = 11.5.sp, color = NbColors.InkMuted)
-                                            NbTag("🔥 ${cur}d (Best ${best}d)", containerColor = NbColors.Yellow)
+                                            NbTag(r.times.joinToString(", "), containerColor = NbColors.Surface, icon = NbIconType.CLOCK)
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                NbVectorIcon(type = NbIconType.REPEAT, size = 11.dp, tint = NbColors.InkMuted)
+                                                Text(freqText, fontSize = 11.5.sp, color = NbColors.InkMuted)
+                                            }
+                                            NbTag("${cur}d (Best ${best}d)", containerColor = NbColors.Yellow, icon = NbIconType.FLAME)
                                         }
                                     }
                                 }

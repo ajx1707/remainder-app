@@ -263,13 +263,19 @@ private fun FullTodoCardRow(
                 ) {
                     NbTag(t.category, containerColor = NbColors.pastel(t.color))
                     NbTag(t.priority)
-                    Text("📅 ${DateUtils.formatShort(t.date)}", fontSize = 11.5.sp, color = NbColors.InkMuted)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        NbVectorIcon(type = NbIconType.CALENDAR, size = 11.dp, tint = NbColors.InkMuted)
+                        Text(DateUtils.formatShort(t.date), fontSize = 11.5.sp, color = NbColors.InkMuted)
+                    }
                     if (t.startTime.isNotBlank()) {
-                        Text(
-                            text = if (t.endTime.isNotBlank()) "🕒 ${t.startTime}-${t.endTime}" else "🕒 ${t.startTime}",
-                            fontSize = 11.5.sp,
-                            color = NbColors.InkMuted
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            NbVectorIcon(type = NbIconType.CLOCK, size = 11.dp, tint = NbColors.InkMuted)
+                            Text(
+                                text = if (t.endTime.isNotBlank()) "${t.startTime}-${t.endTime}" else t.startTime,
+                                fontSize = 11.5.sp,
+                                color = NbColors.InkMuted
+                            )
+                        }
                     }
                     if (t.subtasks.isNotEmpty()) {
                         NbTag("✓ $doneSubs/${t.subtasks.size} steps", containerColor = NbColors.Surface)

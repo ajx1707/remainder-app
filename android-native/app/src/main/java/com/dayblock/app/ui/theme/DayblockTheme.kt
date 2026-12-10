@@ -162,7 +162,9 @@ fun NbButton(
     modifier: Modifier = Modifier,
     containerColor: Color = NbColors.Surface,
     compact: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    fillWidth: Boolean = false,
+    icon: NbIconType? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -173,42 +175,53 @@ fun NbButton(
     )
     val shadowOffset = if (compact) 2.dp else 3.dp
     val shape = RoundedCornerShape(8.dp)
+    val widthMod = if (fillWidth) Modifier.fillMaxWidth() else Modifier
 
     Box(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = shadowOffset, y = shadowOffset)
-                .clip(shape)
-                .background(NbColors.Ink)
-        )
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .offset(x = shift, y = shift)
-                .clip(shape)
-                .background(if (enabled) containerColor else NbColors.SurfaceAlt)
-                .border(2.dp, NbColors.Ink, shape)
-                .clickable(
-                    enabled = enabled,
-                    interactionSource = interactionSource,
-                    indication = null,
-                    onClick = onClick
-                )
-                .padding(
-                    horizontal = if (compact) 10.dp else 14.dp,
-                    vertical = if (compact) 6.dp else 9.dp
-                )
-        ) {
-            Text(
-                text = text.uppercase(),
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = if (compact) 11.sp else 12.5.sp,
-                letterSpacing = 0.5.sp,
-                color = NbColors.Ink,
-                maxLines = 1
+        Box(modifier = widthMod) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .offset(x = shadowOffset, y = shadowOffset)
+                    .clip(shape)
+                    .background(NbColors.Ink)
             )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = widthMod
+                    .offset(x = shift, y = shift)
+                    .clip(shape)
+                    .background(if (enabled) containerColor else NbColors.SurfaceAlt)
+                    .border(2.dp, NbColors.Ink, shape)
+                    .clickable(
+                        enabled = enabled,
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick
+                    )
+                    .padding(
+                        horizontal = if (compact) 10.dp else 14.dp,
+                        vertical = if (compact) 7.dp else 9.dp
+                    )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (icon != null) {
+                        NbVectorIcon(type = icon, size = if (compact) 13.dp else 14.dp)
+                    }
+                    Text(
+                        text = text.uppercase(),
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (compact) 11.sp else 12.5.sp,
+                        letterSpacing = 0.5.sp,
+                        color = NbColors.Ink,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -245,6 +258,7 @@ fun NbTag(
     text: String,
     containerColor: Color = NbColors.SurfaceAlt,
     modifier: Modifier = Modifier,
+    icon: NbIconType? = null,
     onClick: (() -> Unit)? = null
 ) {
     val shape = RoundedCornerShape(6.dp)
@@ -256,13 +270,21 @@ fun NbTag(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
-        Text(
-            text = text.uppercase(),
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 10.5.sp,
-            color = NbColors.Ink,
-            maxLines = 1
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (icon != null) {
+                NbVectorIcon(type = icon, size = 11.5.dp)
+            }
+            Text(
+                text = text.uppercase(),
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 10.5.sp,
+                color = NbColors.Ink,
+                maxLines = 1
+            )
+        }
     }
 }
 

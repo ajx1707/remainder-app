@@ -84,11 +84,11 @@ fun ToolboxScreen(
         // 2-Column Neo-Brutalist Tool Grid (Screenshot 2)
         item {
             val tiles = listOf(
-                Triple(ToolboxTool.FOCUS, "⏱️", DateUtils.formatDurationMin(todayFocusMins)) to NbColors.Lavender,
-                Triple(ToolboxTool.BRAINDUMP, "📝", (state.dailyNotes[selDate]?.brainDump.orEmpty().lines().count { it.isNotBlank() }).toString()) to NbColors.Yellow,
-                Triple(ToolboxTool.TEMPLATES, "🧩", state.templates.size.toString()) to NbColors.Mint,
-                Triple(ToolboxTool.REVIEW, "✨", state.dailyNotes.size.toString()) to NbColors.Peach,
-                Triple(ToolboxTool.ANALYTICS, "📊", (state.todos.size + state.reminders.size).toString()) to NbColors.Blue
+                Triple(ToolboxTool.FOCUS, NbIconType.CLOCK, DateUtils.formatDurationMin(todayFocusMins)) to NbColors.Lavender,
+                Triple(ToolboxTool.BRAINDUMP, NbIconType.NOTE, (state.dailyNotes[selDate]?.brainDump.orEmpty().lines().count { it.isNotBlank() }).toString()) to NbColors.Yellow,
+                Triple(ToolboxTool.TEMPLATES, NbIconType.BLOCKS, state.templates.size.toString()) to NbColors.Mint,
+                Triple(ToolboxTool.REVIEW, NbIconType.SPARK, state.dailyNotes.size.toString()) to NbColors.Peach,
+                Triple(ToolboxTool.ANALYTICS, NbIconType.CHART, (state.todos.size + state.reminders.size).toString()) to NbColors.Blue
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 tiles.chunked(2).forEach { pair ->
@@ -97,7 +97,7 @@ fun ToolboxScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         pair.forEach { (triple, badgeBg) ->
-                            val (tool, emoji, countStr) = triple
+                            val (tool, toolIcon, countStr) = triple
                             val active = state.activeTool == tool
                             NbCard(
                                 modifier = Modifier.weight(1f),
@@ -112,7 +112,7 @@ fun ToolboxScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     NbIconBadge(containerColor = badgeBg, size = 34.dp) {
-                                        Text(emoji, fontSize = 16.sp)
+                                        NbVectorIcon(type = toolIcon, size = 18.dp)
                                     }
                                     Text(countStr, fontWeight = FontWeight.Black, fontSize = 17.sp, color = NbColors.Ink)
                                 }
@@ -336,10 +336,10 @@ fun ToolboxScreen(
                     var win by remember(selDate, note.win) { mutableStateOf(note.win) }
                     var tomorrowTop by remember(selDate, note.tomorrowTop) { mutableStateOf(note.tomorrowTop) }
                     val moods = listOf(
-                        Triple("great", "🔥 Peak", NbColors.Green),
-                        Triple("good", "😊 Steady", NbColors.Yellow),
-                        Triple("okay", "😐 Neutral", NbColors.Blue),
-                        Triple("tired", "🪫 Low", NbColors.Pink)
+                        listOf("great", "Peak", NbColors.Green, NbIconType.FLAME),
+                        listOf("good", "Steady", NbColors.Yellow, NbIconType.MOOD_STEADY),
+                        listOf("okay", "Neutral", NbColors.Blue, NbIconType.MOOD_NEUTRAL),
+                        listOf("tired", "Low", NbColors.Pink, NbIconType.MOOD_LOW)
                     )
 
                     NbCard {
@@ -348,11 +348,16 @@ fun ToolboxScreen(
                         Text("MOOD & ENERGY", fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            moods.forEach { (id, label, col) ->
+                            moods.forEach { row ->
+                                val id = row[0] as String
+                                val label = row[1] as String
+                                val col = row[2] as Color
+                                val mIcon = row[3] as NbIconType
                                 NbButton(
                                     text = label,
                                     onClick = { mood = id },
                                     containerColor = if (mood == id) col else NbColors.Surface,
+                                    icon = mIcon,
                                     compact = true
                                 )
                             }

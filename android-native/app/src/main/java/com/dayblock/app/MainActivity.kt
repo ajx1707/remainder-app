@@ -154,8 +154,10 @@ fun DayblockAppRoot(
                 state = state,
                 onJumpToday = { store.setSelectedDate(DateUtils.todayStr()) },
                 onSyncNow = {
-                    if (state.sync.enabled) syncEngine.pullAll()
-                    else showSyncModal = true
+                    if (state.sync.enabled) {
+                        syncEngine.pullAll()
+                        toastMsg = "Synced with cloud!"
+                    }
                 },
                 onTestNotify = {
                     onTestAlarm()
@@ -190,7 +192,6 @@ fun DayblockAppRoot(
                             editingReminder = null
                             showRemModal = true
                         },
-                        onOpenSyncModal = { showSyncModal = true },
                         onOpenSettingsModal = { showSettingsModal = true },
                         onOpenAgendaDrawer = { scope.launch { drawerState.open() } }
                     )

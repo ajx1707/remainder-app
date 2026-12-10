@@ -467,11 +467,14 @@ fun TodoCompactRow(t: TodoItem, onToggle: () -> Unit, onEdit: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 NbTag(t.category, containerColor = NbColors.pastel(t.color))
                 if (t.startTime.isNotBlank()) {
-                    Text(
-                        text = if (t.endTime.isNotBlank()) "🕒 ${t.startTime}-${t.endTime}" else "🕒 ${t.startTime}",
-                        fontSize = 11.5.sp,
-                        color = NbColors.InkMuted
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        NbVectorIcon(type = NbIconType.CLOCK, size = 11.dp, tint = NbColors.InkMuted)
+                        Text(
+                            text = if (t.endTime.isNotBlank()) "${t.startTime}-${t.endTime}" else t.startTime,
+                            fontSize = 11.5.sp,
+                            color = NbColors.InkMuted
+                        )
+                    }
                 }
                 NbTag(t.priority, containerColor = NbColors.SurfaceAlt)
             }
@@ -509,8 +512,8 @@ fun ReminderCompactRow(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                NbTag("⏰ ${reminder.times.joinToString(", ")}", containerColor = NbColors.pastel(reminder.color))
-                NbTag("🔥 ${streak}d", containerColor = NbColors.Yellow)
+                NbTag(reminder.times.joinToString(", "), containerColor = NbColors.pastel(reminder.color), icon = NbIconType.CLOCK)
+                NbTag("${streak}d", containerColor = NbColors.Yellow, icon = NbIconType.FLAME)
             }
         }
         NbButton("✎", onClick = onEdit, compact = true)

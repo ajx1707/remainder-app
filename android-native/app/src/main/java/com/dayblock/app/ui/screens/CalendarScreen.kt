@@ -226,8 +226,9 @@ fun CalendarScreen(
                                     )
                                     if (remsDue.isNotEmpty()) {
                                         NbTag(
-                                            text = "🔔 $remsDone/${remsDue.size}",
-                                            containerColor = if (remsDone == remsDue.size) NbColors.Green else NbColors.SurfaceAlt
+                                            text = "$remsDone/${remsDue.size}",
+                                            containerColor = if (remsDone == remsDue.size) NbColors.Green else NbColors.SurfaceAlt,
+                                            icon = NbIconType.BELL
                                         )
                                     }
                                 }
@@ -253,17 +254,23 @@ fun CalendarScreen(
         // DAY INSPECTOR CARD
         item {
             NbCard {
-                val prefix = when {
-                    isPast -> "📜 Historical Log"
-                    isFuture -> "🗓️ Future Plan"
-                    else -> "⚡ Today Snapshot"
+                val prefixInfo = when {
+                    isPast -> "Historical Log" to NbIconType.HISTORY
+                    isFuture -> "Future Plan" to NbIconType.CALENDAR
+                    else -> "Today Snapshot" to NbIconType.BOLT
                 }
-                Text(
-                    text = "$prefix · ${DateUtils.formatHuman(selDate)}",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 14.sp,
-                    color = NbColors.Ink
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    NbVectorIcon(type = prefixInfo.second, size = 15.dp)
+                    Text(
+                        text = "${prefixInfo.first} · ${DateUtils.formatHuman(selDate)}",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp,
+                        color = NbColors.Ink
+                    )
+                }
                 Text(
                     text = "Focus logged: ${DateUtils.formatDurationMin(dayFocus)}" +
                         (dayNote?.mood?.takeIf { it.isNotBlank() }?.let { " · Mood: ${it.uppercase()}" } ?: ""),
@@ -318,7 +325,10 @@ fun CalendarScreen(
                                         fontSize = 13.5.sp,
                                         textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None
                                     )
-                                    Text("⏰ ${r.times.joinToString(", ")}", fontSize = 11.5.sp, color = NbColors.InkMuted)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        NbVectorIcon(type = NbIconType.CLOCK, size = 11.dp, tint = NbColors.InkMuted)
+                                        Text(r.times.joinToString(", "), fontSize = 11.5.sp, color = NbColors.InkMuted)
+                                    }
                                 }
                             }
                         }
