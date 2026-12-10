@@ -1,0 +1,11 @@
+# Android / Gradle build artifacts
+android-native/.gradle/
+android-native/build/
+android-native/app/build/
+android-native/local.properties
+android-native/.idea/
+*.iml
+
+# OS / Editor
+.DS_Store
+Thumbs.db

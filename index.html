@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAYBLOCK — Neo-Brutalist To-Do, Daily Reminders & Productivity Suite</title>
+  <meta name="description" content="Warm Pastel Neo-Brutalist daily to-do planner, recurring habit reminder engine, history & future calendar, focus timer, and real-time Supabase/Google Sheets sync." />
+
+  <!-- Fonts: Space Grotesk, Archivo, DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+
+  <!-- Supabase JS v2 CDN for true WebSocket real-time sync (graceful fallback if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ================================================================
+         1. LEFT SLIM ICON RAIL (Matches Screenshot 1)
+         ================================================================ -->
+    <aside class="left-rail" aria-label="Primary Navigation">
+      <button class="brand-mark" id="brandBtn" title="DAYBLOCK Home" aria-label="DAYBLOCK Home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="8" height="8" rx="2" fill="#FFD95A"/>
+          <rect x="13" y="3" width="8" height="8" rx="2" fill="#A8F078"/>
+          <rect x="3" y="13" width="8" height="8" rx="2" fill="#C7B5F5"/>
+          <rect x="13" y="13" width="8" height="8" rx="2" fill="#FFA6A6"/>
+        </svg>
+      </button>
+
+      <nav class="rail-nav" id="railNav">
+        <button class="rail-btn active" data-view="dashboard" data-tip="Dashboard" aria-label="Dashboard">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        </button>
+
+        <button class="rail-btn" data-view="todos" data-tip="Daily To-Dos" aria-label="Daily To-Dos">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span class="rail-badge" id="badgeTodos" style="display:none;">0</span>
+        </button>
+
+        <button class="rail-btn" data-view="reminders" data-tip="Daily Reminders" aria-label="Daily Reminders">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="rail-badge" id="badgeReminders" style="display:none;">0</span>
+        </button>
+
+        <button class="rail-btn" data-view="calendar" data-tip="Calendar & History" aria-label="Calendar & History">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </button>
+
+        <button class="rail-btn" data-view="toolbox" data-tip="Productivity Suite" aria-label="Productivity Suite">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button class="rail-btn" id="openSyncBtn" data-tip="Cloud Sync & DB" aria-label="Cloud Sync & Database">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </button>
+        <button class="rail-btn" id="openSettingsBtn" data-tip="Preferences" aria-label="Preferences">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================================================================
+         2. MAIN WORKSPACE CANVAS
+         ================================================================ -->
+    <main class="main-workspace">
+      <!-- Top Greeting, Search & Sync Status Header -->
+      <header class="topbar">
+        <div class="greeting-block">
+          <h1 id="greetingTitle">Good evening!</h1>
+          <div class="greeting-sub">
+            <span id="greetingDateLine">Loading your day...</span>
+            <button class="nb-pill" id="syncStatusPill" title="Configure Real-Time Cloud Sync">
+              <span class="status-dot" id="syncStatusDot"></span>
+              <span id="syncStatusText">LOCAL</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="globalSearch" placeholder="Search tasks, reminders... (/)" aria-label="Search tasks and reminders" />
+          </div>
+
+          <button class="nb-btn nb-btn-yellow nb-btn-sm" id="quickNewTodoBtn">
+            <span>+ To-Do</span>
+          </button>
+          <button class="nb-btn nb-btn-mint nb-btn-sm" id="quickNewReminderBtn">
+            <span>+ Reminder</span>
+          </button>
+          <button class="nb-btn nb-btn-icon nb-btn-sm mobile-agenda-btn" id="toggleRightPanelBtn" title="Today's Schedule">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Route Content Container -->
+      <section id="viewContainer" aria-live="polite"></section>
+    </main>
+
+    <!-- ================================================================
+         3. PERSISTENT RIGHT PANEL (Mini Calendar + Time-Blocked Agenda)
+         ================================================================ -->
+    <aside class="right-panel" id="rightPanel" aria-label="Calendar and Daily Timeline">
+      <div class="right-panel-header">
+        <div class="right-panel-actions">
+          <button class="nb-btn nb-btn-icon nb-btn-sm" id="jumpTodayBtn" title="Jump to Today (T)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><circle cx="12" cy="15" r="2" fill="#171717"/></svg>
+          </button>
+          <button class="nb-btn nb-btn-icon nb-btn-sm" id="manualSyncBtn" title="Sync Now">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          </button>
+          <button class="nb-btn nb-btn-icon nb-btn-sm" id="testChimeBtn" title="Enable/Test Reminder Alerts">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="nb-btn nb-btn-icon nb-btn-sm mobile-agenda-btn" id="closeRightPanelBtn" title="Close Panel">✕</button>
+          <button class="avatar-chip" id="avatarProfileBtn" title="Profile & Preferences">AJ</button>
+        </div>
+      </div>
+
+      <!-- Mini Calendar Card -->
+      <div class="mini-cal-card" id="miniCalendarMount"></div>
+
+      <!-- Time-Blocked "My To-Do List" Timeline -->
+      <div class="timeline-card" id="rightTimelineMount"></div>
+    </aside>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (Matches Screenshot 2) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+    <button class="mobile-nav-item active" data-view="dashboard">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="mobile-nav-item" data-view="todos">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>To-Dos</span>
+    </button>
+    <button class="mobile-nav-item" data-view="reminders">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>Remind</span>
+    </button>
+    <button class="mobile-nav-item" data-view="calendar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Calendar</span>
+    </button>
+    <button class="mobile-nav-item" data-view="toolbox">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Suite</span>
+    </button>
+  </nav>
+
+  <!-- Generic Reusable Modal Backdrop -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+  <!-- Live Reminder Alarms & Toast Notifications -->
+  <div class="toast-stack" id="toastStack" aria-live="assertive"></div>
+
+  <!-- Application Scripts -->
+  <script src="js/config.js" defer></script>
+  <script src="js/utils.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/sync.js" defer></script>
+  <script src="js/reminders-engine.js" defer></script>
+  <script src="js/right-panel.js" defer></script>
+  <script src="js/views/dashboard.js" defer></script>
+  <script src="js/views/todos.js" defer></script>
+  <script src="js/views/reminders.js" defer></script>
+  <script src="js/views/calendar.js" defer></script>
+  <script src="js/views/toolbox.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+/* ==========================================================================
+   WARM PASTEL NEO-BRUTALIST DESIGN TOKENS
+   ========================================================================== */
+:root {
+  /* Core Surfaces & Canvas */
+  --bg-canvas: #F2EAE0;
+  --bg-surface: #FFFDF5;
+  --bg-surface-alt: #FAF4EB;
+  --bg-rail-left: linear-gradient(180deg, #E8F9A6 0%, #B8F28B 52%, #9CE789 100%);
+  --bg-rail-right: linear-gradient(180deg, #B5F0A5 0%, #D9F79E 58%, #EEFA9E 100%);
+
+  /* Pastel Accent Palette */
+  --pastel-green: #A8F078;
+  --pastel-yellow: #FFD95A;
+  --pastel-pink: #FFA6A6;
+  --pastel-lavender: #C7B5F5;
+  --pastel-blue: #91C9F7;
+  --pastel-mint: #83E5C1;
+  --pastel-peach: #FFC394;
+
+  /* Ink & Borders */
+  --ink: #171717;
+  --ink-muted: #52504A;
+  --ink-subtle: #78746B;
+  --border-color: #171717;
+  --border-width: 2px;
+  --border: 2px solid #171717;
+  --border-thick: 3px solid #171717;
+
+  /* Hard Offset Shadows (No blur!) */
+  --shadow-xs: 2px 2px 0px #171717;
+  --shadow-sm: 3px 3px 0px #171717;
+  --shadow-md: 5px 5px 0px #171717;
+  --shadow-lg: 7px 7px 0px #171717;
+
+  /* Border Radii (Modest 8px - 16px) */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* Typography */
+  --font-display: 'Space Grotesk', 'Archivo', system-ui, sans-serif;
+  --font-body: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing Scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Motion */
+  --ease-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-mid: 200ms;
+}
+
+/* Subtle Decorative Textures (used selectively on hero banners / featured cards) */
+.pattern-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(23, 23, 23, 0.045),
+    rgba(23, 23, 23, 0.045) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+.pattern-dots {
+  background-image: radial-gradient(rgba(23, 23, 23, 0.14) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+/* Color Helpers */
+.bg-cream { background-color: var(--bg-surface); }
+.bg-yellow { background-color: var(--pastel-yellow); }
+.bg-green { background-color: var(--pastel-green); }
+.bg-pink { background-color: var(--pastel-pink); }
+.bg-lavender { background-color: var(--pastel-lavender); }
+.bg-blue { background-color: var(--pastel-blue); }
+.bg-mint { background-color: var(--pastel-mint); }
+.bg-peach { background-color: var(--pastel-peach); }
